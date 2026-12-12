@@ -1,7 +1,3 @@
-<header class="site-header">
-  <div class="container brand">RepoPilot</div>
-</header>
-
 <main class="container" aria-labelledby="chat-title">
   <a class="back-link" routerLink="/repositories"><span aria-hidden="true">←</span> Repositories</a>
   <header class="page-heading">
@@ -89,7 +85,7 @@
             <div class="search-field">
               <label for="search-query">Code search query</label>
               <input #query id="search-query" type="search" required [readOnly]="searching()"
-                placeholder="e.g. ParallelDataSimulator" />
+                placeholder="Symbol name or description" />
             </div>
             <button type="submit" [disabled]="!canSearch()">{{ searching() ? 'Searching…' : 'Search code' }}</button>
           </form>

@@ -1,6 +1,9 @@
 package dev.ayman.repopilot.search;
 
+import dev.ayman.repopilot.search.dto.CodeSearchResult;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -9,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Validated
 @RestController
 @RequestMapping("/api/repositories/{owner}/{name}")
 @RequiredArgsConstructor
@@ -20,8 +24,8 @@ public class RepositorySearchController {
     public List<CodeSearchResult> search(
             @PathVariable String owner,
             @PathVariable String name,
-            @RequestParam String q
+            @RequestParam @NotBlank String q
     ) {
-        return searchService.search(owner + "/" + name, q);
+        return searchService.search(owner, name, q);
     }
 }

@@ -1,4 +1,4 @@
-package dev.ayman.repopilot.repository;
+package dev.ayman.repopilot.github;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

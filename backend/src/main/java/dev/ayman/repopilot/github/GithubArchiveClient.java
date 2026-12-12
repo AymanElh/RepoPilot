@@ -1,10 +1,10 @@
-package dev.ayman.repopilot.repository;
+package dev.ayman.repopilot.github;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -13,12 +13,15 @@ import java.io.InputStream;
 import java.net.http.HttpClient;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 @Slf4j
 @Component
 public class GithubArchiveClient {
 
     private static final long MAX_ARCHIVE_BYTES = 100L * 1024 * 1024;
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+    private static final Duration READ_TIMEOUT = Duration.ofMinutes(2);
 
     private final RestClient restClient;
 
@@ -32,10 +35,19 @@ public class GithubArchiveClient {
     }
 
     GithubArchiveClient(String baseUrl, String token) {
+        HttpClient httpClient = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(CONNECT_TIMEOUT)
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(READ_TIMEOUT);
+
         RestClient.Builder builder = RestClient.builder()
                 .baseUrl(baseUrl)
-                .requestFactory(new JdkClientHttpRequestFactory(HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()))
-                .defaultHeader("Accept", "application/vnd.github+json");
+                .requestFactory(requestFactory)
+                .defaultHeader("Accept", "application/vnd.github+json")
+                .defaultHeader("User-Agent", "RepoPilot")
+                .defaultHeader("X-GitHub-Api-Version", "2022-11-28");
 
         if (token != null && !token.isBlank()) {
             builder.defaultHeader("Authorization", "Bearer " + token);
@@ -53,7 +65,7 @@ public class GithubArchiveClient {
                     .exchange((req, resp) -> {
                         if (resp.getStatusCode().isError()) {
                             throw new RestClientResponseException(
-                                    "Github returned " + resp.getStatusCode(),
+                                    "GitHub returned " + resp.getStatusCode(),
                                     resp.getStatusCode(),
                                     resp.getStatusText(),
                                     resp.getHeaders(),

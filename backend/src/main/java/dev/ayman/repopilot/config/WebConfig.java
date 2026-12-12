@@ -1,4 +1,4 @@
-package dev.ayman.repopilot;
+package dev.ayman.repopilot.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;

@@ -1,4 +1,4 @@
-package dev.ayman.repopilot.repository;
+package dev.ayman.repopilot.github;
 
 import org.junit.jupiter.api.Test;
 

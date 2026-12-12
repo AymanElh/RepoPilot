@@ -1,5 +1,6 @@
-package dev.ayman.repopilot.ai;
+package dev.ayman.repopilot.dev;
 
+import dev.ayman.repopilot.ai.ChatClientRegistry;
 import org.springframework.context.annotation.Profile;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -15,7 +16,7 @@ public class AITestController {
     private final ChatClient chatClient;
     private final EmbeddingModel embeddingModel;
 
-    public AITestController(ChatClientRegistry registry, EmbeddingModel embeddingModel) throws IllegalAccessException {
+    public AITestController(ChatClientRegistry registry, EmbeddingModel embeddingModel) {
         this.chatClient = registry.get(null);
         this.embeddingModel = embeddingModel;
     }

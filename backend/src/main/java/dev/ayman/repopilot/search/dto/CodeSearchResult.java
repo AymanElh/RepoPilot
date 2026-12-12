@@ -1,11 +1,11 @@
-package dev.ayman.repopilot.search;
+package dev.ayman.repopilot.search.dto;
 
 public record CodeSearchResult(
         String filePath,
         int startLine,
         int endLine,
         String content,
-        Double store,
+        Double score,
         String githubUrl
 ) {
 }

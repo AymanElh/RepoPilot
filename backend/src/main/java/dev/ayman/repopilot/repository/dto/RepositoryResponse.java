@@ -1,4 +1,6 @@
-package dev.ayman.repopilot.repository;
+package dev.ayman.repopilot.repository.dto;
+
+import dev.ayman.repopilot.repository.RepositoryStatus;
 
 import java.time.Instant;
 import java.util.UUID;

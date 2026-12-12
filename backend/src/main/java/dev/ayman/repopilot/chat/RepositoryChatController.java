@@ -1,8 +1,8 @@
 package dev.ayman.repopilot.chat;
 
-import dev.ayman.repopilot.ai.ChatProvider;
+import dev.ayman.repopilot.chat.dto.ChatRequest;
+import dev.ayman.repopilot.chat.dto.ChatResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,8 +30,5 @@ public class RepositoryChatController {
         );
     }
 
-    public record ChatRequest (
-            @NotBlank String question,
-            ChatProvider provider
-    ) {}
+
 }

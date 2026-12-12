@@ -1,5 +1,7 @@
 package dev.ayman.repopilot.search;
 
+import dev.ayman.repopilot.repository.RepositoryService;
+import dev.ayman.repopilot.search.dto.CodeSearchResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -14,8 +16,17 @@ import java.util.Map;
 public class RepositorySearchService {
 
     private final VectorStore vectorStore;
+    private final RepositoryService repositoryService;
 
-    public List<CodeSearchResult> search(String repositoryId, String question) {
+    public List<CodeSearchResult> search(String owner, String name, String question) {
+        if (question == null || question.isBlank()) {
+            throw new IllegalArgumentException("Search query must not be blank");
+        }
+        repositoryService.requireReady(owner, name);
+        return searchIndexed(owner + "/" + name, question);
+    }
+
+    public List<CodeSearchResult> searchIndexed(String repositoryId, String question) {
         SearchRequest request = SearchRequest.builder()
                 .query(question)
                 .topK(5)
@@ -57,5 +68,4 @@ public class RepositorySearchService {
                 })
                 .toList();
     }
-
 }

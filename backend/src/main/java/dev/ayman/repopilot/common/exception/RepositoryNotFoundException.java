@@ -1,4 +1,4 @@
-package dev.ayman.repopilot;
+package dev.ayman.repopilot.common.exception;
 
 public class RepositoryNotFoundException extends RuntimeException {
     public RepositoryNotFoundException(String fullName) {

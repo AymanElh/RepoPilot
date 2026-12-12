@@ -1,8 +1,9 @@
-package dev.ayman.repopilot;
+package dev.ayman.repopilot.dev;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.ai.document.Document;
 
@@ -12,6 +13,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Profile("dev")
 public class CodeSearchService {
 
     private final VectorStore vectorStore;

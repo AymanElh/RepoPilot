@@ -1,4 +1,4 @@
-package dev.ayman.repopilot.chat;
+package dev.ayman.repopilot.chat.dto;
 
 public record SourceReference(
         String filePath,

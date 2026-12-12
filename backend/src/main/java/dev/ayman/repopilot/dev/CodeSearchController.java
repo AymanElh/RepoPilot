@@ -1,4 +1,4 @@
-package dev.ayman.repopilot;
+package dev.ayman.repopilot.dev;
 
 import org.springframework.context.annotation.Profile;
 import lombok.RequiredArgsConstructor;

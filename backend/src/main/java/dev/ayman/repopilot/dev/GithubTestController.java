@@ -1,5 +1,11 @@
-package dev.ayman.repopilot.repository;
+package dev.ayman.repopilot.dev;
 
+import dev.ayman.repopilot.github.GithubArchiveClient;
+import dev.ayman.repopilot.github.GithubRepositoryClient;
+import dev.ayman.repopilot.github.GithubRepositoryInfo;
+import dev.ayman.repopilot.github.GithubUrlValidator;
+import dev.ayman.repopilot.github.RepositorySourceExtractor;
+import dev.ayman.repopilot.repository.IndexedRepository;
 import org.springframework.context.annotation.Profile;
 import dev.ayman.repopilot.ingestion.CodeChunk;
 import dev.ayman.repopilot.ingestion.JavaCodeChunker;
@@ -13,7 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 @Slf4j
@@ -31,7 +36,7 @@ public class GithubTestController {
     private final RepositoryIngestionService ingestionService;
 
     @GetMapping("/info")
-    public GithubRepositoryClient.RepositoryInfo info(
+    public GithubRepositoryInfo info(
             @RequestParam String url
     ) {
         log.debug("url: {}", url);

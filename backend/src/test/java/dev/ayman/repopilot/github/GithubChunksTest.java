@@ -1,5 +1,6 @@
-package dev.ayman.repopilot.repository;
+package dev.ayman.repopilot.github;
 
+import dev.ayman.repopilot.dev.GithubTestController;
 import dev.ayman.repopilot.ingestion.JavaCodeChunker;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,8 +32,8 @@ class GithubChunksTest {
     private GithubTestController controller(Path archive, RepositorySourceExtractor extractor) {
         return new GithubTestController(new GithubUrlValidator(), new GithubRepositoryClient() {
             @Override
-            public RepositoryInfo fetchRepo(String url) {
-                return new RepositoryInfo("owner", "repo", "main", "commit");
+            public GithubRepositoryInfo fetchRepo(String url) {
+                return new GithubRepositoryInfo("owner", "repo", "main", "commit");
             }
         }, new GithubArchiveClient() {
             @Override

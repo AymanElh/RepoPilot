@@ -1,4 +1,6 @@
-package dev.ayman.repopilot.ai;
+package dev.ayman.repopilot.ai.exception;
+
+import dev.ayman.repopilot.ai.ChatProvider;
 
 public class ChatProviderUnavailableException extends RuntimeException {
     public ChatProviderUnavailableException(ChatProvider provider, Throwable cause) {

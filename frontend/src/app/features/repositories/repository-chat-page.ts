@@ -84,7 +84,7 @@ export class RepositoryChatPage {
   protected ask(question: string, selectedProvider: string): void {
     const trimmedQuestion = question.trim();
 
-    if (!this.owner || !this.name || !trimmedQuestion || !this.canAsk) {
+    if (!this.owner || !this.name || !trimmedQuestion || !this.canAsk()) {
       return;
     }
 

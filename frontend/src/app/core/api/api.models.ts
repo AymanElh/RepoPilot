@@ -47,13 +47,13 @@ export interface ChatResponse {
   sources: SourceReference[];
 }
 
-/** CodeSearchResult (the backend field is spelled `store`, not `score`). */
+/** CodeSearchResult */
 export interface CodeSearchResult {
   filePath: string;
   startLine: number;
   endLine: number;
   content: string;
-  store: number | null;
+  score: number | null;
   githubUrl: string;
 }
 

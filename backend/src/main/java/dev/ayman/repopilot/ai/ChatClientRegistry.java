@@ -1,5 +1,6 @@
 package dev.ayman.repopilot.ai;
 
+import dev.ayman.repopilot.ai.exception.UnsupportedChatProviderException;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.ollama.OllamaChatModel;
@@ -27,8 +28,12 @@ public class ChatClientRegistry {
         this.defaultChatProvider = defaultChatProvider;
     }
 
+    public ChatProvider resolveProvider(ChatProvider requestChatProvider) {
+        return requestChatProvider == null ? defaultChatProvider : requestChatProvider;
+    }
+
     public ChatClient get(ChatProvider requestChatProvider) {
-        ChatProvider provider = requestChatProvider == null ? defaultChatProvider : requestChatProvider;
+        ChatProvider provider = resolveProvider(requestChatProvider);
 
         ChatClient client = clients.get(provider);
 

@@ -1,10 +1,10 @@
 package dev.ayman.repopilot.repository;
 
-import dev.ayman.repopilot.RepositoryNotFoundException;
 import dev.ayman.repopilot.ingestion.IndexingJobRunner;
 import dev.ayman.repopilot.ingestion.RepositoryIngestionService;
+import dev.ayman.repopilot.repository.dto.IndexRepositoryRequest;
+import dev.ayman.repopilot.repository.dto.RepositoryResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.ResponseEntity;
@@ -19,45 +19,33 @@ public class RepositoryController {
 
     private final RepositoryIngestionService ingestionService;
     private final IndexingJobRunner jobRunner;
-    private final IndexedRepositoryRepository repositories;
-
-    public record IndexRequest(@NotBlank String url) {
-    }
+    private final RepositoryService repositoryService;
 
     @PostMapping
-    public ResponseEntity<RepositoryResponse> index(@Valid @RequestBody IndexRequest request) {
-        var prepared = ingestionService.prepare(request.url);
+    public ResponseEntity<RepositoryResponse> index(@Valid @RequestBody IndexRepositoryRequest request) {
+        var prepared = ingestionService.prepare(request.url());
 
         if (!prepared.needsIndexing()) {
-            return ResponseEntity.ok(toResponse(prepared.repository()));
+            return ResponseEntity.ok(RepositoryService.toResponse(prepared.repository()));
         }
 
         try {
-            jobRunner.run(prepared.repository(), prepared.info());
+            jobRunner.run(prepared.repository().getId(), prepared.info());
         } catch (TaskRejectedException e) {
-            ingestionService.markFailed(prepared.repository(), "Indexing queue is full");
+            ingestionService.markFailed(prepared.repository().getId(), "Indexing queue is full");
             throw e;
         }
 
-        return ResponseEntity.accepted().body(toResponse(prepared.repository()));
+        return ResponseEntity.accepted().body(RepositoryService.toResponse(prepared.repository()));
     }
 
     @GetMapping("/{owner}/{name}")
     public RepositoryResponse get(@PathVariable String owner, @PathVariable String name) {
-        return repositories.findByOwnerAndName(owner, name)
-                .map(RepositoryController::toResponse)
-                .orElseThrow(() -> new RepositoryNotFoundException(owner + "/" + name));
+        return repositoryService.get(owner, name);
     }
 
     @GetMapping
     public List<RepositoryResponse> list() {
-        return repositories.findAll().stream().map(RepositoryController::toResponse).toList();
-    }
-
-    private static RepositoryResponse toResponse(IndexedRepository repo) {
-        return new RepositoryResponse(
-                repo.getId(), repo.getOwner(), repo.fullName(), repo.getDefaultBranch(),
-                repo.getIndexedCommitSha(), repo.getStatus(), repo.getErrorMessage(),
-                repo.getJavaFiles(), repo.getChunkCount(), repo.getCreatedAt(), repo.getUpdatedAt());
+        return repositoryService.list();
     }
 }

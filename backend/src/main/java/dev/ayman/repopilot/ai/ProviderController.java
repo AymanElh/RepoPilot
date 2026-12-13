@@ -1,5 +1,6 @@
 package dev.ayman.repopilot.ai;
 
+import dev.ayman.repopilot.ai.dto.ProvidersResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,7 +20,6 @@ public class ProviderController {
         this.defaultProvider = defaultProvider;
     }
 
-    public record ProvidersResponse(ChatProvider defaultProvider, List<ChatProvider> providers) {}
 
     @GetMapping
     public ProvidersResponse getProviders() {

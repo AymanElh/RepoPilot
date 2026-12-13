@@ -1,6 +1,12 @@
 package dev.ayman.repopilot.ingestion;
 
-import dev.ayman.repopilot.repository.*;
+import dev.ayman.repopilot.github.GithubArchiveClient;
+import dev.ayman.repopilot.github.GithubRepositoryClient;
+import dev.ayman.repopilot.github.GithubRepositoryInfo;
+import dev.ayman.repopilot.github.GithubUrlValidator;
+import dev.ayman.repopilot.github.RepositorySourceExtractor;
+import dev.ayman.repopilot.repository.IndexedRepository;
+import dev.ayman.repopilot.repository.RepositoryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -12,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -24,68 +31,51 @@ public class RepositoryIngestionService {
     private final RepositorySourceExtractor extractor;
     private final JavaCodeChunker javaCodeChunker;
     private final RepositoryIndexingService indexingService;
-    private final IndexedRepositoryRepository indexedRepositoryRepository;
+    private final RepositoryService repositoryService;
     private final VectorStore vectorStore;
-
 
     public record PrepareIndexing(
             IndexedRepository repository,
-            GithubRepositoryClient.RepositoryInfo info,
+            GithubRepositoryInfo info,
             boolean needsIndexing
     ) {
     }
 
     public IndexedRepository ingest(String url) {
         PrepareIndexing prepared = prepare(url);
-        return prepared.needsIndexing ? execute(prepared.repository(), prepared.info()) : prepared.repository();
+        return prepared.needsIndexing()
+                ? execute(prepared.repository().getId(), prepared.info())
+                : prepared.repository();
     }
-
 
     public PrepareIndexing prepare(String url) {
         if (!urlValidator.isValid(url)) {
-            throw new IllegalArgumentException("Invalid github url");
+            throw new IllegalArgumentException("Invalid GitHub URL");
         }
 
-        var info = repositoryClient.fetchRepo(url);
-
-        IndexedRepository repo = indexedRepositoryRepository.findByOwnerAndName(info.owner(), info.name())
-                .orElseGet(() -> newRepository(info));
-
-        if (repo.getStatus() == RepositoryStatus.INDEXING) {
-            throw new IllegalArgumentException("Repository already being indexed");
-        }
-
-        if (repo.getStatus() == RepositoryStatus.READY && info.commitSha().equals(repo.getIndexedCommitSha())) {
-            log.info("{} already indexed at {}, skipping", repo.fullName(), info.commitSha());
-            return new PrepareIndexing(repo, info, false);
-        }
-
-        repo.setDefaultBranch(info.defaultBranch());
-        repo.setStatus(RepositoryStatus.INDEXING);
-        repo.setErrorMessage(null);
-        repo = indexedRepositoryRepository.save(repo);
-
-        return new PrepareIndexing(repo, info, true);
+        GithubRepositoryInfo info = repositoryClient.fetchRepo(url);
+        RepositoryService.IndexingStartResult startResult = repositoryService.startIndexing(info);
+        return new PrepareIndexing(startResult.repository(), info, startResult.needsIndexing());
     }
 
-    public IndexedRepository execute(IndexedRepository repo, GithubRepositoryClient.RepositoryInfo info) {
+    public IndexedRepository execute(UUID repositoryId, GithubRepositoryInfo info) {
+        String fullName = info.owner() + "/" + info.name();
         try {
-            return runIndexing(repo, info);
+            return runIndexing(repositoryId, fullName, info);
         } catch (Exception e) {
-            log.error("Indexing {} failed", repo.fullName(), e);
-            return markFailed(repo, e.getMessage());
+            log.error("Indexing {} failed", fullName, e);
+            return markFailed(repositoryId, e.getMessage());
         }
     }
 
-    public IndexedRepository markFailed(IndexedRepository repo, String message) {
-        repo.setStatus(RepositoryStatus.FAILED);
-        repo.setErrorMessage(truncate(message));
-        return indexedRepositoryRepository.save(repo);
+    public IndexedRepository markFailed(UUID repositoryId, String message) {
+        return repositoryService.markFailed(repositoryId, message);
     }
 
     private IndexedRepository runIndexing(
-            IndexedRepository repo,
-            GithubRepositoryClient.RepositoryInfo info
+            UUID repositoryId,
+            String fullName,
+            GithubRepositoryInfo info
     ) throws IOException {
         Path zipFile = githubArchiveClient.download(info.owner(), info.name(), info.commitSha());
         Path directory = null;
@@ -94,23 +84,22 @@ public class RepositoryIngestionService {
             directory = extractor.extract(zipFile);
 
             List<Path> javaFiles = extractor.findJavaFiles(directory);
+            if (javaFiles.isEmpty()) {
+                throw new IllegalStateException("No Java source files found in repository");
+            }
+
             List<CodeChunk> chunks = new ArrayList<>();
             for (Path file : javaFiles) {
                 chunks.addAll(javaCodeChunker.chunk(directory, file));
             }
 
             // Add the new chunks first...
-            int indexed = indexingService.index(repo.fullName(), info.commitSha(), chunks);
+            int indexed = indexingService.index(fullName, info.commitSha(), chunks);
 
             // ...and only now that they exist, remove the chunks of older commits
-            deleteOutdatedChunks(repo.fullName(), info.commitSha());
+            deleteOutdatedChunks(fullName, info.commitSha());
 
-            repo.setIndexedCommitSha(info.commitSha());
-            repo.setJavaFiles(javaFiles.size());
-            repo.setChunkCount(indexed);
-            repo.setStatus(RepositoryStatus.READY);
-            repo.setErrorMessage(null);
-            return indexedRepositoryRepository.save(repo);
+            return repositoryService.markReady(repositoryId, info.commitSha(), javaFiles.size(), indexed);
         } finally {
             cleanup(zipFile, directory);
         }
@@ -124,15 +113,6 @@ public class RepositoryIngestionService {
                         b.ne("commitSha", currentSha)
                 ).build()
         );
-    }
-
-    private IndexedRepository newRepository(GithubRepositoryClient.RepositoryInfo info) {
-        IndexedRepository repo = new IndexedRepository();
-        repo.setOwner(info.owner());
-        repo.setName(info.name());
-        repo.setDefaultBranch(info.defaultBranch());
-        repo.setStatus(RepositoryStatus.PENDING);
-        return repo;
     }
 
     private void cleanup(Path zipFile, Path directory) {
@@ -149,12 +129,5 @@ public class RepositoryIngestionService {
                 log.warn("Could not delete {}", zipFile, e);
             }
         }
-    }
-
-    private String truncate(String message) {
-        if (message == null) {
-            return "Unknown error";
-        }
-        return message.length() > 1000 ? message.substring(0, 1000) : message;
     }
 }

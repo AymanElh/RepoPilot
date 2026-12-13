@@ -6,13 +6,14 @@ import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, firstValueFrom, repeat, startWith, switchMap, timer } from 'rxjs';
 import { Repository, RepositoryStatus } from '../../core/api/api.models';
 import { RepositoriesApi } from '../../core/api/repositories.api';
+import { IndexIllustration } from './index-illustration';
 
 const POLL_INTERVAL_MS = 3000;
 const GITHUB_REPOSITORY_URL = /^https:\/\/github\.com\/[^/?#]+\/[^/?#]+$/i;
 
 @Component({
   selector: 'app-repositories-page',
-  imports: [FormField, FormRoot, RouterLink],
+  imports: [FormField, FormRoot, RouterLink, IndexIllustration],
   templateUrl: './repositories-page.html',
   styleUrl: './repositories-page.css',
 })
@@ -22,6 +23,7 @@ export class RepositoriesPage {
   private readonly reload = new Subject<void>();
   private readonly input = signal({ url: '' });
 
+  protected readonly supportedLanguages = ['Java'];
   protected readonly repositories = signal<Repository[] | null>(null);
   protected readonly listError = signal('');
   protected readonly submitError = signal('');

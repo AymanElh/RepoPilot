@@ -1,43 +1,50 @@
-<header class="site-header">
-  <div class="container brand">RepoPilot</div>
-</header>
-
 <main class="container" aria-labelledby="page-title">
   <div class="page-heading">
     <h1 id="page-title">Repositories</h1>
-    <p>Add a GitHub repository to index its Java source code.</p>
+    <p>Index a codebase, search its source, and ask questions about how it works.</p>
   </div>
 
   <div class="workspace">
     <section class="panel add-panel" aria-labelledby="add-heading">
-      <h2 id="add-heading">Add a repository</h2>
-      <form [formRoot]="repositoryForm">
-        @let urlField = repositoryForm.url();
-        @let showUrlError = urlField.touched() && urlField.invalid();
-        <label for="github-url">GitHub repository URL</label>
-        <input
-          id="github-url"
-          type="url"
-          placeholder="https://github.com/owner/repo"
-          autocomplete="url"
-          spellcheck="false"
-          [formField]="repositoryForm.url"
-          [readOnly]="repositoryForm().submitting()"
-          [attr.aria-describedby]="showUrlError ? 'url-hint url-error' : 'url-hint'"
-          [attr.aria-invalid]="showUrlError ? 'true' : null"
-        />
-        <p class="hint" id="url-hint">Use the main URL of a public repository.</p>
-        @if (showUrlError) {
-          <p class="error" id="url-error" role="alert">{{ urlField.errors()[0]?.message }}</p>
-        }
-        @if (submitError(); as error) {
-          <p class="error" role="alert">{{ error }}</p>
-        }
-        <button class="button button-primary" type="submit" [disabled]="repositoryForm().submitting()">
-          @if (!repositoryForm().submitting()) { <span aria-hidden="true">+</span> }
-          {{ repositoryForm().submitting() ? 'Submitting…' : 'Index repository' }}
-        </button>
-      </form>
+      <div class="add-content">
+        <h2 id="add-heading">Add a repository</h2>
+        <form [formRoot]="repositoryForm">
+          @let urlField = repositoryForm.url();
+          @let showUrlError = urlField.touched() && urlField.invalid();
+          <label for="github-url">GitHub repository URL</label>
+          <div class="url-controls">
+            <input
+              id="github-url"
+              type="url"
+              placeholder="https://github.com/owner/repo"
+              autocomplete="url"
+              spellcheck="false"
+              [formField]="repositoryForm.url"
+              [readOnly]="repositoryForm().submitting()"
+              [attr.aria-describedby]="showUrlError ? 'url-hint url-error' : 'url-hint'"
+              [attr.aria-invalid]="showUrlError ? 'true' : null"
+            />
+            <button class="button button-primary" type="submit" [disabled]="repositoryForm().submitting()">
+              {{ repositoryForm().submitting() ? 'Submitting…' : 'Index repository' }}
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <p class="hint" id="url-hint">Use a public GitHub repository.</p>
+          @if (showUrlError) {
+            <p class="error" id="url-error" role="alert">{{ urlField.errors()[0]?.message }}</p>
+          }
+          @if (submitError(); as error) {
+            <p class="error" role="alert">{{ error }}</p>
+          }
+        </form>
+        <div class="language-support">
+          <span>Supported languages</span>
+          @for (language of supportedLanguages; track language) {
+            <span class="language">{{ language }}</span>
+          }
+        </div>
+      </div>
+      <app-index-illustration aria-hidden="true" />
     </section>
 
     <section class="panel repository-panel" aria-labelledby="list-heading">
@@ -48,8 +55,6 @@
           <span class="item-count">{{ items.length }} {{ items.length === 1 ? 'repository' : 'repositories' }}</span>
         }
       </header>
-
-      <div class="column-headings" aria-hidden="true"><span>Repository</span><span>Status</span></div>
 
       @if (listError(); as error) {
         <div class="list-message">
@@ -65,6 +70,7 @@
         <ul class="repository-list" role="list">
           @for (repository of items; track repository.id) {
             <li class="repository-row" [attr.data-status]="repository.status">
+              <span class="row-symbol" aria-hidden="true">&lt;/&gt;</span>
               <div class="repository-details">
                 <h3>
                   <a [href]="'https://github.com/' + repository.fullName" target="_blank" rel="noopener noreferrer">
@@ -97,8 +103,9 @@
       } @else if (!listError()) {
         @if (items) {
           <div class="list-message">
+            <span class="folder-icon" aria-hidden="true"></span>
             <p class="message-title">No repositories yet</p>
-            <p>Your first repository will appear here once you submit its URL.</p>
+            <p>Index your first repository using the form above.</p>
           </div>
         } @else {
           <div class="list-message" role="status"><p>Loading repositories…</p></div>

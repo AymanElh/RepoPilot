@@ -182,7 +182,7 @@ describe('App', () => {
     const filePath = 'src/PetRepository.java';
     const githubUrl = `https://github.com/${repository.fullName}/blob/main/${filePath}#L12-L14`;
     const content = 'List<Pet> findByName(String name);';
-    request.flush([{ filePath, startLine: 12, endLine: 14, githubUrl, content, store: null }]);
+    request.flush([{ filePath, startLine: 12, endLine: 14, githubUrl, content, score: null }]);
     fixture.detectChanges();
 
     expect(search.textContent).toContain('1 match');

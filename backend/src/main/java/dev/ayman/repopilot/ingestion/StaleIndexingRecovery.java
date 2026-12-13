@@ -17,9 +17,8 @@ public class StaleIndexingRecovery implements ApplicationRunner {
     private final IndexedRepositoryRepository repositories;
 
     @Override
-    public void run(ApplicationArguments args) throws Exception {
-        repositories.findAll().stream()
-                .filter(repo -> repo.getStatus() == RepositoryStatus.INDEXING)
+    public void run(ApplicationArguments args) {
+        repositories.findByStatus(RepositoryStatus.INDEXING)
                 .forEach(repo -> {
                     log.warn("{} was indexing at startup, marking failed", repo.fullName());
                     repo.setStatus(RepositoryStatus.FAILED);
